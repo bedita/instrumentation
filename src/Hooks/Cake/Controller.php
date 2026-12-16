@@ -10,7 +10,7 @@ use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\API\Trace\SpanKind;
 use OpenTelemetry\API\Trace\StatusCode;
 use OpenTelemetry\Context\Context;
-use OpenTelemetry\SemConv\TraceAttributes;
+use OpenTelemetry\SemConv\Attributes\CodeAttributes;
 use OpenTelemetry\SemConv\Version;
 use Throwable;
 use function get_class;
@@ -30,7 +30,7 @@ class Controller
     {
         $instrumentation = new CachedInstrumentation(
             'com.bedita.instrumentation.controller',
-            schemaUrl: Version::VERSION_1_32_0->url(),
+            schemaUrl: Version::VERSION_1_45_0->url(),
         );
 
         hook(
@@ -54,9 +54,9 @@ class Controller
                     ->tracer()
                     ->spanBuilder($name)
                     ->setSpanKind(SpanKind::KIND_INTERNAL)
-                    ->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, $name)
-                    ->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-                    ->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno)
+                    ->setAttribute(CodeAttributes::CODE_FUNCTION_NAME, $name)
+                    ->setAttribute(CodeAttributes::CODE_FILE_PATH, $filename)
+                    ->setAttribute(CodeAttributes::CODE_LINE_NUMBER, $lineno)
                     ->startSpan();
 
                 Context::storage()->attach($span->storeInContext(Context::getCurrent()));

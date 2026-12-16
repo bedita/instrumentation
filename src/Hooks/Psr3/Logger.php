@@ -51,7 +51,7 @@ class Logger
     {
         $instrumentation = new CachedInstrumentation(
             'com.bedita.instrumentation.psr3',
-            schemaUrl: Version::VERSION_1_32_0->url(),
+            schemaUrl: Version::VERSION_1_45_0->url(),
         );
 
         $pre = static function (

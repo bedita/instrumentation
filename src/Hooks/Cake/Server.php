@@ -15,7 +15,13 @@ use OpenTelemetry\API\Trace\SpanKind;
 use OpenTelemetry\API\Trace\StatusCode;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextKeyInterface;
-use OpenTelemetry\SemConv\TraceAttributes;
+use OpenTelemetry\SemConv\Attributes\CodeAttributes;
+use OpenTelemetry\SemConv\Attributes\HttpAttributes;
+use OpenTelemetry\SemConv\Attributes\NetworkAttributes;
+use OpenTelemetry\SemConv\Attributes\ServerAttributes;
+use OpenTelemetry\SemConv\Attributes\UrlAttributes;
+use OpenTelemetry\SemConv\Attributes\UserAgentAttributes;
+use OpenTelemetry\SemConv\Incubating\Attributes\HttpIncubatingAttributes;
 use OpenTelemetry\SemConv\Version;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -57,7 +63,7 @@ class Server
     {
         $instrumentation = new CachedInstrumentation(
             'com.bedita.instrumentation.server',
-            schemaUrl: Version::VERSION_1_32_0->url(),
+            schemaUrl: Version::VERSION_1_45_0->url(),
         );
 
         // Server::run bootstraps the app (BEdita loads configuration from the database) before building the request,
@@ -89,11 +95,11 @@ class Server
                     ->spanBuilder($method ?? 'HTTP')
                     ->setParent($parent)
                     ->setSpanKind(SpanKind::KIND_SERVER)
-                    ->setAttribute(TraceAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
-                    ->setAttribute(TraceAttributes::CODE_FILE_PATH, $filename)
-                    ->setAttribute(TraceAttributes::CODE_LINE_NUMBER, $lineno);
+                    ->setAttribute(CodeAttributes::CODE_FUNCTION_NAME, sprintf('%s::%s', $class, $function))
+                    ->setAttribute(CodeAttributes::CODE_FILE_PATH, $filename)
+                    ->setAttribute(CodeAttributes::CODE_LINE_NUMBER, $lineno);
                 if ($method !== null) {
-                    $builder->setAttribute(TraceAttributes::HTTP_REQUEST_METHOD, $method);
+                    $builder->setAttribute(HttpAttributes::HTTP_REQUEST_METHOD, $method);
                 }
                 $span = $builder->startSpan();
 
@@ -114,7 +120,7 @@ class Server
                 $request = Router::getRequest();
                 $route = $request?->getParam('_matchedRoute');
                 if ($request && is_string($route) && $route !== '') {
-                    $span->setAttribute(TraceAttributes::HTTP_ROUTE, $route);
+                    $span->setAttribute(HttpAttributes::HTTP_ROUTE, $route);
                     $span->updateName(sprintf('%s %s', $request->getMethod(), $route));
                 }
 
@@ -126,7 +132,7 @@ class Server
                         $scope->detach();
                         $code = http_response_code();
                         if (is_int($code)) {
-                            $span->setAttribute(TraceAttributes::HTTP_RESPONSE_STATUS_CODE, $code);
+                            $span->setAttribute(HttpAttributes::HTTP_RESPONSE_STATUS_CODE, $code);
                         }
                         $span->setStatus(StatusCode::STATUS_ERROR, 'Request aborted');
                         $span->end();
@@ -137,9 +143,9 @@ class Server
 
                 $scope->detach();
                 if ($response) {
-                    $span->setAttribute(TraceAttributes::HTTP_RESPONSE_STATUS_CODE, $response->getStatusCode());
+                    $span->setAttribute(HttpAttributes::HTTP_RESPONSE_STATUS_CODE, $response->getStatusCode());
                     $span->setAttribute(
-                        TraceAttributes::HTTP_RESPONSE_BODY_SIZE,
+                        HttpIncubatingAttributes::HTTP_RESPONSE_BODY_SIZE,
                         $response->getHeaderLine('Content-Length'),
                     );
                     // HTTP semconv: 4xx are the client's fault and leave a server span's status unset.
@@ -171,15 +177,18 @@ class Server
                     return;
                 }
 
-                $span->setAttribute(TraceAttributes::HTTP_REQUEST_METHOD, $request->getMethod())
-                    ->setAttribute(TraceAttributes::URL_FULL, (string)$request->getUri())
-                    ->setAttribute(TraceAttributes::URL_SCHEME, $request->getUri()->getScheme())
-                    ->setAttribute(TraceAttributes::URL_PATH, $request->getUri()->getPath())
-                    ->setAttribute(TraceAttributes::HTTP_REQUEST_BODY_SIZE, $request->getHeaderLine('Content-Length'))
-                    ->setAttribute(TraceAttributes::NETWORK_PROTOCOL_VERSION, $request->getProtocolVersion())
-                    ->setAttribute(TraceAttributes::USER_AGENT_ORIGINAL, $request->getHeaderLine('User-Agent'))
-                    ->setAttribute(TraceAttributes::SERVER_ADDRESS, $request->getUri()->getHost())
-                    ->setAttribute(TraceAttributes::SERVER_PORT, $request->getUri()->getPort());
+                $span->setAttribute(HttpAttributes::HTTP_REQUEST_METHOD, $request->getMethod())
+                    ->setAttribute(UrlAttributes::URL_FULL, (string)$request->getUri())
+                    ->setAttribute(UrlAttributes::URL_SCHEME, $request->getUri()->getScheme())
+                    ->setAttribute(UrlAttributes::URL_PATH, $request->getUri()->getPath())
+                    ->setAttribute(
+                        HttpIncubatingAttributes::HTTP_REQUEST_BODY_SIZE,
+                        $request->getHeaderLine('Content-Length'),
+                    )
+                    ->setAttribute(NetworkAttributes::NETWORK_PROTOCOL_VERSION, $request->getProtocolVersion())
+                    ->setAttribute(UserAgentAttributes::USER_AGENT_ORIGINAL, $request->getHeaderLine('User-Agent'))
+                    ->setAttribute(ServerAttributes::SERVER_ADDRESS, $request->getUri()->getHost())
+                    ->setAttribute(ServerAttributes::SERVER_PORT, $request->getUri()->getPort());
             },
         );
     }

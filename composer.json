@@ -23,16 +23,16 @@
         "php": "^8.3",
         "ext-opentelemetry": "*",
         "cakephp/cakephp": "^5.2.0",
-        "open-telemetry/api": "^1.7",
-        "open-telemetry/opentelemetry-auto-pdo": "^0.3.0",
-        "open-telemetry/opentelemetry-auto-psr16": "^0.0.5",
-        "open-telemetry/sem-conv": "^1.37",
+        "open-telemetry/api": "^1.13",
+        "open-telemetry/opentelemetry-auto-pdo": "^0.6",
+        "open-telemetry/opentelemetry-auto-psr16": "^0.0.8",
+        "open-telemetry/sem-conv": "^1.45.1",
         "psr/log": "^3.0"
     },
     "require-dev": {
         "cakephp/cakephp-codesniffer": "^5.1",
+        "open-telemetry/sdk": "^1.19",
         "phpstan/phpstan": "^1.12",
-        "open-telemetry/sdk": "^1.10",
         "symfony/http-client": "^7.1"
     },
     "suggest": {

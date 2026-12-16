@@ -9,7 +9,7 @@ use BEdita\Instrumentation\Hooks\Cake\Server;
 use BEdita\Instrumentation\Hooks\Psr3\Logger;
 use OpenTelemetry\API\Instrumentation\CachedInstrumentation;
 use OpenTelemetry\SDK\Sdk;
-use OpenTelemetry\SemConv\TraceAttributes;
+use OpenTelemetry\SemConv\Version;
 
 class BEditaInstrumentation
 {
@@ -27,7 +27,7 @@ class BEditaInstrumentation
      */
     public static function register(): void
     {
-        $instrumentation = new CachedInstrumentation(static::NAME, schemaUrl: TraceAttributes::SCHEMA_URL);
+        $instrumentation = new CachedInstrumentation(static::NAME, schemaUrl: Version::VERSION_1_45_0->url());
 
         if (class_exists(Sdk::class) && !Sdk::isInstrumentationDisabled(Client::NAME)) {
             Client::register($instrumentation);
